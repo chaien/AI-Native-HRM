@@ -1,4 +1,4 @@
-# HRM AI-native
+# AI-native-hrm
 
 Hệ thống quản trị nhân sự không có giao diện nghiệp vụ riêng: người dùng trò chuyện với Claude, Claude gọi hệ thống qua MCP.
 Ngoại lệ duy nhất là [màn hình vận hành](docs/OPERATIONS.md) cho người trực hệ thống: một trang web chỉ xem, tách khỏi MCP.
