@@ -14,7 +14,7 @@ def play(echo=print) -> Scenario:
 
     async def go():
         await run(t)
-        t.catalog = {u: await st.tools(u) for u in ("nvkd", "truongkd", "hrkd", "cnb", "giamdoc", "tonggd", "quyen1", "quyen2", "kiemtoan")}
+        t.catalog = {u: await st.tools(u) for u in ("nvkd", "truongkd", "hrkd", "cnb", "giamdoc", "tonggd", "quyen1", "quyen2", "kiemtoan", "system")}
 
     try:
         st.start(date(2027, 2, 22))

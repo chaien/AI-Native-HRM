@@ -162,7 +162,7 @@ class Stack:
         return cli.dev_token(self.cfg, external_id, d=self.dir / "keys", iat=now - 5, exp=now + 3600)
 
     def _http(self, who: str):
-        return httpx2.AsyncClient(headers={"Authorization": f"Bearer {self.token(f'demo-{who}')}"}, timeout=60)
+        return httpx2.AsyncClient(headers={"Authorization": f"Bearer {self.token('local:system' if who == 'system' else f'demo-{who}')}"}, timeout=60)
 
     async def tools(self, who: str) -> set[str]:
         async with self._http(who) as h, Client(streamable_http_client(self.cfg.public_url, http_client=h)) as c:

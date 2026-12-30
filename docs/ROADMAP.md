@@ -8,11 +8,22 @@ Làm lần lượt từng chặng. Một chặng chỉ xong khi: thao tác đư�
 | 0 | Nền tảng | Tổ chức, hồ sơ, phân quyền, duyệt hai người, nhật ký, hợp đồng, lương, nghỉ phép | Xong |
 | 1 | Onboarding | Mẫu checklist, giao việc cho nhân viên / quản lý / nhân sự / đơn vị, theo dõi hạn, kiểm tra hồ sơ còn thiếu | Xong |
 | 2 | Thử việc | Tối đa 2 tháng; mục tiêu; quản lý trực tiếp trình, giám đốc nhân sự review, tổng giám đốc phê duyệt; theo dõi hợp đồng chính thức | Xong |
-| 3 | Làm việc hằng ngày | ETL chấm công (nguồn giả lập), ca, bảng công, giải trình và trừ công, làm thêm giờ ba bước | Xong; còn nối máy chấm công thật |
+| 3 | Làm việc hằng ngày | ETL chấm công từ database SQL Server, MySQL, PostgreSQL (và nguồn giả lập để thử), ca, bảng công, giải trình và trừ công, làm thêm giờ ba bước | Xong; cần nối với máy chấm công của công ty khi triển khai |
 | 4 | Trả lương | Kỳ 19–18, công + phép + lương, BHXH, thuế TNCN, ba bước duyệt, khoá kỳ, phiếu lương cá nhân | Xong; tiền làm thêm giờ để sau |
 | 5 | Phát triển | Đánh giá nửa năm A/B/C gom dần lên, đề xuất tăng lương/bậc | Xong; đào tạo sẽ tích hợp từ hệ thống khác |
 | 6 | Thay đổi vị trí | Điều chuyển và bổ nhiệm có ngày hiệu lực, 6 tháng thử thách, thang bậc lương cấu hình được, tăng lương/bậc ba bước | Xong; khen thưởng, kỷ luật, gia hạn hợp đồng chưa làm |
 | 7 | Nghỉ việc | Đơn nghỉ việc, báo trước theo luật, bàn giao tài sản/công việc/công nợ, chuyển đội, quyết toán theo luật | Xong; trợ cấp thôi việc, phỏng vấn nghỉ việc chưa làm |
+
+Phần dùng chung, không thuộc riêng chặng nào:
+
+| Nội dung | Trạng thái |
+|---|---|
+| Nhập hàng loạt hồ sơ và lương từ Excel | Xong |
+| Triển khai Google Cloud, đăng nhập Microsoft 365 ([DEPLOY.md](DEPLOY.md)) | Có kịch bản cài đặt và lệnh soát cấu hình `hrm check` |
+| Màn hình vận hành và agent đo máy chủ ([OPERATIONS.md](OPERATIONS.md)) | Xong |
+| Tài khoản `system` (vai trò `SYSTEM_ADMIN`) để dựng bộ máy quản trị ban đầu | Xong |
+| Chạy trong mạng nội bộ: trang đăng nhập bằng tài khoản Windows hoặc tài khoản HRM, tiện ích Claude Desktop ([INTERNAL.md](INTERNAL.md)) | Bản thử nghiệm, chỉ dùng dữ liệu mẫu; việc còn lại ở mục *Chưa có* của tài liệu đó |
+| Chạy thử trên laptop ([LAPTOP.md](LAPTOP.md)) | Xong |
 
 Các quy tắc theo luật lao động, BHXH và thuế (thời gian thử việc tối đa, hệ số làm thêm, thời hạn báo trước, quyết toán...) phải được
 nhân sự/pháp chế xác nhận bằng văn bản trước khi lập trình ở chặng 2, 3, 4 và 7.
@@ -24,7 +35,7 @@ nhân sự/pháp chế xác nhận bằng văn bản trước khi lập trình �
   trở lên, ngắn hơn với các nhóm khác), trong khi 2 tháng theo lịch có thể dài 61 hoặc 62 ngày.
 - **Ca làm việc:** một ca mặc định 08:00–17:00; có thể tạo và phân ca đặc biệt.
   *Đang giả định, cần xác nhận:* nghỉ trưa 12:00–13:00 không tính công; làm từ thứ hai đến thứ sáu.
-- **Giải trình công:** nhân viên tự giải trình trước ngày 17, quản lý duyệt. Không được duyệt: vào sau 8:30 hoặc ra trước 16:30 (hoặc quên chấm một lần)
+- **Giải trình công:** nhân viên tự giải trình trước ngày 17, quản lý hoặc giám đốc nhân sự duyệt. Không được duyệt: vào sau 8:30 hoặc ra trước 16:30 (hoặc quên chấm một lần)
   trừ nửa công; vi phạm cả hai mốc phải nghỉ phép bù, không có phép thì trừ một công.
   *Cần pháp chế xác nhận:* Điều 127 Bộ luật Lao động 2019 cấm phạt tiền, cắt lương thay cho xử lý kỷ luật; trừ nửa ngày lương khi thời gian vắng thực tế
   ngắn hơn nửa ngày có thể bị coi là vi phạm.
@@ -50,6 +61,7 @@ nhân sự/pháp chế xác nhận bằng văn bản trước khi lập trình �
 - **Nghỉ việc:** nhân viên nộp đơn, quản lý trực tiếp xác nhận, giám đốc nhân sự review, tổng giám đốc duyệt; báo trước theo luật, thiếu thì cảnh báo.
   Bàn giao tài sản, công việc, công nợ. Quyết toán theo luật: trả tiền phép chưa nghỉ, trả trong 14 ngày làm việc, ba bước duyệt như bảng lương.
 - **Nhập ban đầu:** hồ sơ và lương là hai danh sách riêng; hồ sơ do giám đốc nhân sự duyệt, lương đi đủ ba bước.
-- **Triển khai:** Google Cloud; đăng nhập Microsoft 365; chấm công đọc từ database, mỗi giờ một lần. Dùng thử với nhóm 5–10 người.
+- **Triển khai:** Google Cloud; đăng nhập Microsoft 365; chấm công đọc từ database, mỗi giờ một lần từ 8:10 đến 22:10. Dùng thử với nhóm 5–10 người.
+  Bản chạy trong mạng nội bộ đang thử nghiệm song song; chưa có nhập lại mật khẩu khi duyệt nên chưa dùng cho dữ liệu thật.
 - **Màn hình vận hành:** trang web chỉ xem, tách khỏi MCP, nối thẳng database qua lớp logic riêng: tổng nhân sự, nhân sự mới, truy cập trong ngày, CPU/RAM/ổ đĩa
   của máy chủ. Ngưỡng cảnh báo: CPU và RAM 90%, ổ đĩa 80/90/95%. Người xem: IT Admin (vai trò `OPERATOR`). Máy chấm công chạy Windows, cài agent PowerShell. Xem [OPERATIONS.md](OPERATIONS.md).

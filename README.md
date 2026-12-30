@@ -1,7 +1,8 @@
 # AI-native-hrm
 
 Hệ thống quản trị nhân sự không có giao diện nghiệp vụ riêng: người dùng trò chuyện với Claude, Claude gọi hệ thống qua MCP.
-Ngoại lệ duy nhất là [màn hình vận hành](docs/OPERATIONS.md) cho người trực hệ thống: một trang web chỉ xem, tách khỏi MCP.
+Có hai trang web phụ, đều tách khỏi MCP: [màn hình vận hành](docs/OPERATIONS.md) chỉ xem, cho người trực hệ thống; và
+[trang đăng nhập](docs/INTERNAL.md), chỉ dùng khi chạy trong mạng nội bộ, thay cho nhà cung cấp đăng nhập (IdP) như Microsoft 365.
 
 ```
 Người dùng ─ Claude ──(MCP/HTTP + OAuth access token)──┐
@@ -15,16 +16,23 @@ Người dùng ─ Claude ──(MCP/HTTP + OAuth access token)──┐
 Người vận hành ─ trình duyệt ─ src/hrm/ops (trang web + lớp logic riêng, chỉ xem)
 ```
 
-Hướng dẫn cho người dùng, theo từng vai trò: [docs/huong-dan-su-dung.html](docs/huong-dan-su-dung.html) (mở bằng trình duyệt).
+| Tài liệu | Dành cho |
+|---|---|
+| [Hướng dẫn sử dụng](docs/huong-dan-su-dung.html) | Người dùng, theo từng vai trò (mở bằng trình duyệt) |
+| [LAPTOP.md](docs/LAPTOP.md) | Người muốn thử trên máy của mình với dữ liệu mẫu |
+| [DEPLOY.md](docs/DEPLOY.md) | Triển khai trên Google Cloud, đăng nhập Microsoft 365 |
+| [INTERNAL.md](docs/INTERNAL.md) | Bản thử nghiệm trong mạng nội bộ, đăng nhập bằng tên và mật khẩu qua tiện ích Claude Desktop |
+| [OPERATIONS.md](docs/OPERATIONS.md) | IT Admin: màn hình vận hành và agent đo máy chủ |
+| [ROADMAP.md](docs/ROADMAP.md) | Trạng thái từng chặng và các quy tắc đã chốt |
 
-Kịch bản kiểm thử vòng đời một nhân viên, đủ các vai trò, kèm kết quả: [docs/kich-ban-vong-doi.html](docs/kich-ban-vong-doi.html).
-Chạy lại: `uv run python tests/lifecycle/run.py --html docs/kich-ban-vong-doi.html` (cần PostgreSQL và libfaketime cài trên máy; dùng hệ thống tạm với đồng hồ giả, không đụng database có sẵn).
+Kịch bản kiểm thử vòng đời một nhân viên, đủ các vai trò trừ `SYSTEM_ADMIN` (kiểm riêng ở `tests/test_system_admin.py`), kèm kết quả: [docs/kich-ban-vong-doi.html](docs/kich-ban-vong-doi.html).
+Chạy lại: `uv run python tests/lifecycle/run.py --html docs/kich-ban-vong-doi.html` (cần PostgreSQL 16 trở lên và libfaketime cài trên máy; dùng hệ thống tạm với đồng hồ giả, không đụng database có sẵn).
 
 ## Ba lớp quyền
 
 | Quyền | Câu hỏi | Kiểm tra ở đâu |
 |---|---|---|
-| Truy cập | Bạn là ai, có được vào không? | Token do IdP ký (chữ ký, issuer, audience, hạn); tài khoản đã cấp, không khoá, chưa nghỉ việc |
+| Truy cập | Bạn là ai, có được vào không? | Token do IdP hoặc trang đăng nhập nội bộ ký (chữ ký, issuer, audience, hạn, scope); tài khoản đã cấp, không khoá, chưa nghỉ việc |
 | Chức năng | Được làm việc gì? | Vai trò → quyền (`leave.approve`...). Tool không có quyền thì không hiện, gọi thẳng cũng bị từ chối |
 | Dữ liệu | Trên ai, nhóm trường nào? | RLS trong PostgreSQL. Mỗi quyền đi kèm một phạm vi; nhóm dữ liệu nhạy cảm nằm ở bảng riêng |
 
@@ -33,11 +41,12 @@ Ví dụ quản lý có `employee.read:REPORTS` nhưng chỉ có `compensation.r
 
 Ứng dụng nối database bằng role `hr_app` chịu RLS, nên lỗi ở lớp trên không làm lộ dữ liệu ngoài phạm vi.
 
-**Quy trình ba bước.** Lương, thang bậc lương, điều chuyển, bổ nhiệm và nghỉ việc: đề nghị → giám đốc nhân sự review (`change_request_review`) →
-tổng giám đốc duyệt (`change_request_decide`). Database chặn việc bỏ qua bước review và việc một người giữ cả hai bước.
+**Quy trình ba bước.** Lương (kể cả nhập hàng loạt), thang bậc lương, điều chuyển, bổ nhiệm và kết quả thử thách, nghỉ việc: đề nghị → giám đốc nhân sự review (`change_request_review`) →
+tổng giám đốc duyệt (`change_request_decide`). Thử việc, làm thêm giờ, bảng lương, quyết toán và đánh giá định kỳ cũng qua hai người đó, nhưng có tool riêng. Database chặn việc bỏ qua bước review và việc một người giữ cả hai bước.
 
-**Quy trình hai người.** Định danh/ngân hàng, đơn vị cha và *mọi thay đổi quyền* đi theo
-đề nghị (`*_propose`) → người khác duyệt (`change_request_decide`). Không ai duyệt được yêu cầu do mình tạo hoặc về chính mình; database cũng chặn việc này.
+**Quy trình hai người.** Định danh/ngân hàng, giải trình công, người phụ thuộc, tham số bảo hiểm và thuế, nhập hồ sơ hàng loạt, đơn vị cha và *mọi thay đổi quyền*
+(trừ phần của `SYSTEM_ADMIN` bên dưới) đi theo đề nghị → người khác duyệt (`change_request_decide`).
+Không ai duyệt được yêu cầu về chính mình, hay yêu cầu do mình tạo mà chưa có người khác review; database cũng chặn việc này.
 
 **Nhật ký.** Mọi lần tool chạy, kể cả bị từ chối, được ghi vào `audit_log`; giá trị nhạy cảm bị che; ứng dụng không sửa/xoá được.
 (Tham số sai kiểu bị MCP SDK loại trước khi tool chạy nên không được ghi.)
@@ -47,11 +56,11 @@ tổng giám đốc duyệt (`change_request_decide`). Database chặn việc b�
 | Vai trò | Tóm tắt |
 |---|---|
 | `EMPLOYEE` | Tự phục vụ; thấy thông tin cơ bản của đồng nghiệp trong đơn vị |
-| `MANAGER` | Hồ sơ cơ bản, duyệt phép cấp dưới; trình thử việc, điều chuyển, bổ nhiệm cho người mình quản lý trực tiếp |
-| `HR_STAFF` | Hồ sơ trong đơn vị được giao; không xem lương |
-| `CNB` | Tính và trình bảng lương, xem và đề nghị lương, quản lý ca và đồng bộ chấm công toàn công ty |
-| `HR_DIRECTOR` | Xem toàn bộ; review lương, điều chuyển, bổ nhiệm, nghỉ việc; duyệt định danh |
-| `CEO` | Phê duyệt cuối: thử việc, làm thêm giờ, bảng lương, đánh giá, lương, thang bậc, điều chuyển, bổ nhiệm, nghỉ việc; xem hồ sơ cơ bản, lương và báo cáo toàn công ty |
+| `MANAGER` | Xem hồ sơ cơ bản, công, phép và duyệt phép, giải trình của cấp dưới; với người mình quản lý trực tiếp: trình thử việc, làm thêm giờ, điều chuyển, bổ nhiệm, xếp loại, xác nhận đơn nghỉ việc |
+| `HR_STAFF` | Hồ sơ, hợp đồng, tiếp nhận, thử việc, phân ca, quỹ phép trong đơn vị được giao; sửa cây đơn vị; không xem lương |
+| `CNB` | Tính, trình và ghi nhận trả bảng lương, quyết toán; đề nghị lương, thang bậc, tham số bảo hiểm và thuế; duyệt người phụ thuộc; quản lý ca và đồng bộ chấm công toàn công ty |
+| `HR_DIRECTOR` | Xem toàn bộ dữ liệu nhân sự; review mọi quy trình ba bước; duyệt định danh, phép, giải trình, người phụ thuộc, nhập hồ sơ, đơn vị cha, tham số bảo hiểm và thuế; mở kỳ đánh giá, khai báo ngày lễ |
+| `CEO` | Phê duyệt cuối: thử việc, làm thêm giờ, bảng lương, quyết toán, đánh giá, lương, thang bậc, điều chuyển, bổ nhiệm, nghỉ việc; xem hồ sơ cơ bản, lương và báo cáo toàn công ty |
 | `SYSTEM_ADMIN` | Tạo tài khoản và gán năm vai trò dưới đây cho tài khoản đó, có hiệu lực ngay, không cần duyệt; không xem dữ liệu nhân sự |
 | `ACCESS_ADMIN` / `ACCESS_APPROVER` | Đề nghị / duyệt quyền; không xem dữ liệu nhân sự |
 | `AUDITOR` | Tra cứu nhật ký và cấu hình quyền |
@@ -71,7 +80,7 @@ Tính năng được phát triển lần lượt từ lúc vào làm đến lúc
 
 ### Nhập hàng loạt nhân viên đang làm việc
 
-Dùng khi đưa công ty lên hệ thống. Điền [hai file mẫu](docs/mau-nhap-lieu), rồi đưa file cho Claude và nói "nhập danh sách này".
+Dùng khi đưa công ty lên hệ thống. Điền hai file mẫu ([hồ sơ](docs/mau-nhap-lieu/mau-ho-so-nhan-vien.xlsx), [lương](docs/mau-nhap-lieu/mau-luong.xlsx)), rồi đưa file cho Claude và nói "nhập danh sách này".
 
 | Danh sách | Người lập | Duyệt |
 |---|---|---|
@@ -130,7 +139,7 @@ Tối đa **2 tháng**, không gia hạn (database chặn, áp dụng cả cho h
 
 ```
 Hệ thống chấm công ──extract──▶ khớp mã nhân viên ──load──▶ attendance_punches ──▶ bảng công (tính khi xem)
- (hiện GIẢ LẬP)                 (tách bản ghi lạ)          (chỉ thêm, không sửa)     + ca + phép + lễ + giải trình + làm thêm
+(SQL Server, MySQL, PostgreSQL) (tách bản ghi lạ)          (chỉ thêm, không sửa)     + ca + phép + lễ + giải trình + làm thêm
 ```
 
 **ETL.** Chạy trong Claude bằng `attendance_sync_run`, hoặc theo lịch:
@@ -142,8 +151,9 @@ uv run hrm etl-attendance --from 2026-12-01 --to 2026-12-31  # tối đa 31 ngà
 ```
 
 - `HR_ATTENDANCE_SOURCE=simulated` sinh dữ liệu giả. **Không đặt giá trị này ở môi trường thật.** Bỏ trống thì đồng bộ bị tắt.
-- Nối máy thật: viết một lớp có `extract()` trong `src/hrm/integrations/attendance_source.py`; phần còn lại giữ nguyên. Id trên máy được đổi sang mã nhân viên qua bảng map của máy, ngay trong câu truy vấn.
-- Nguồn thật (`HR_ATTENDANCE_SOURCE=database`): SQL Server, MySQL hoặc PostgreSQL, đọc bằng `HR_ATTENDANCE_QUERY`, xem [docs/DEPLOY.md](docs/DEPLOY.md).
+- Nguồn thật (`HR_ATTENDANCE_SOURCE=database`): database SQL Server, MySQL hoặc PostgreSQL của phần mềm chấm công, đọc bằng `HR_ATTENDANCE_QUERY`; id trên máy được đổi
+  sang mã nhân viên qua bảng map, ngay trong câu truy vấn. Xem [docs/DEPLOY.md](docs/DEPLOY.md), mục 4.
+- Máy chấm công không có database đọc được: viết một lớp có `extract()` trong `src/hrm/integrations/attendance_source.py`; phần còn lại giữ nguyên.
   Ngày làm việc mà nguồn không có dòng nào thì không ghi nhận và báo lại, để không ai bị tính vắng oan khi máy hỏng.
 - Tài khoản máy `ETL_SERVICE` chỉ nạp được dữ liệu, không đọc được hồ sơ hay bảng công.
 - Ngày chưa đồng bộ hiện `no_data`, không bị tính là vắng.
@@ -158,7 +168,7 @@ bằng `shift_create`, phân người bằng `shift_assign`. Giờ của ca khô
 - Trình muộn vẫn được nhưng bị đánh dấu `submitted_late`. Quá 40 giờ/tháng hoặc 200 giờ/năm thì cảnh báo người duyệt, không chặn.
 - Ai có tên trong yêu cầu thì không được review/duyệt yêu cầu đó.
 
-**Giải trình và trừ công.** Nhân viên tự giải trình bằng `attendance_explain` **trước ngày 17**, quản lý duyệt. Dữ liệu gốc từ máy không bị sửa.
+**Giải trình và trừ công.** Nhân viên tự giải trình bằng `attendance_explain` **trước ngày 17**, quản lý hoặc giám đốc nhân sự duyệt. Dữ liệu gốc từ máy không bị sửa.
 
 | Trường hợp | Không được duyệt | Được duyệt |
 |---|---|---|
@@ -281,7 +291,7 @@ claude mcp add --transport http hrm http://localhost:8000/mcp \
 ```
 
 Tài khoản mẫu: `demo-tonggd` (tổng giám đốc), `demo-giamdoc` (giám đốc nhân sự), `demo-truongkd`, `demo-nvkd`, `demo-nvkd2`, `demo-nvit`, `demo-hrkd`, `demo-cnb`, `demo-quyen1`
-(đề nghị quyền), `demo-quyen2` (duyệt quyền), `demo-kiemtoan`. Hãy thử cùng một câu, như *"lương của Phạm Văn Bán là bao nhiêu?"*, với từng người.
+(đề nghị quyền), `demo-quyen2` (duyệt quyền), `demo-kiemtoan`, `demo-vanhanh` (màn hình vận hành). Hãy thử cùng một câu, như *"lương của Phạm Văn Bán là bao nhiêu?"*, với từng người.
 
 Test (xoá và tạo lại schema `hr` trong database test):
 
@@ -295,7 +305,10 @@ Hướng dẫn từng bước cho Google Cloud, Microsoft 365 và database chấ
 
 Muốn chạy hoàn toàn trong mạng nội bộ, đăng nhập bằng tên và mật khẩu trên trang của hệ thống: bản thử nghiệm ở [docs/INTERNAL.md](docs/INTERNAL.md).
 
-1. **IdP.** Bản này không giữ mật khẩu; cần một IdP hỗ trợ OAuth/OIDC với PKCE S256 phát hành access token dạng JWT.
+Các bước dưới đây dành cho cách dùng IdP, khi đó hệ thống không giữ mật khẩu. Ở bản nội bộ, trang đăng nhập (`hrm login`) đóng vai IdP; chỉ tài khoản riêng của HRM có mật khẩu
+lưu trong hệ thống, dưới dạng bản băm.
+
+1. **IdP.** Cần một IdP hỗ trợ OAuth/OIDC với PKCE S256 phát hành access token dạng JWT.
    Đặt `HR_ISSUER`, `HR_JWKS_URL`, `HR_AUDIENCE`, `HR_IDENTITY_CLAIM`; bỏ `HR_JWKS_FILE`.
    - IdP cần hỗ trợ CIMD hoặc DCR; nếu không, tạo sẵn OAuth client rồi nhập ID/secret khi thêm connector.
    - Redirect URI: `https://claude.ai/api/mcp/auth_callback`.
@@ -312,8 +325,9 @@ Muốn chạy hoàn toàn trong mạng nội bộ, đăng nhập bằng tên và
 
 ### Giới hạn cần biết
 
-- **Xác nhận của con người nằm ở phía Claude.** Máy chủ biết *ai* gọi, không biết người đó có tự tay bấm duyệt hay không. Nên để các tool
-  `system_*`, `*_decide`, `probation_evaluation_review`, `probation_evaluation_approve`, `overtime_review`, `overtime_approve`, `payroll_submit`, `payroll_review`, `payroll_approve`, `payroll_mark_paid`, `settlement_*`, `change_request_review`, `appraisal_submit`, `appraisal_review` và `appraisal_approve` ở chế độ luôn hỏi; đừng cho phép tự động.
+- **Xác nhận của con người nằm ở phía Claude.** Máy chủ biết *ai* gọi, không biết người đó có tự tay bấm duyệt hay không. Chỉ nên cho phép tự động
+  các tool chỉ đọc. Ít nhất phải để luôn hỏi: `system_*`, `*_submit`, `*_review`, `*_approve`, `*_decide`, `*_mark_paid`, `resignation_*`, `access_user_status_set`, `personnel_move_cancel`;
+  và `hrm_write` nếu dùng tiện ích Claude Desktop, vì tool này chạy được mọi chức năng ghi.
 - **Dữ liệu đi vào hội thoại Claude** của người có quyền xem. Cần rà soát với bộ phận pháp chế/an toàn thông tin về lưu trữ và chuyển dữ liệu cá nhân.
 - Người có quyền quản trị database vẫn vượt được RLS và sửa được nhật ký; hãy tách vai trò này và đẩy nhật ký ra hệ thống ngoài.
 - Các bảng nhạy cảm chưa mã hoá ở mức cột; dùng mã hoá đĩa và sao lưu được mã hoá.
@@ -326,3 +340,9 @@ Muốn chạy hoàn toàn trong mạng nội bộ, đăng nhập bằng tên và
 2. Hàm nghiệp vụ trong `domain/`; thao tác nhạy cảm dùng `changes.propose` và `@changes.applier`.
 3. Khai báo tool trong `mcp_layer/tools.py` bằng `@m.hr_tool(tên, tiêu đề, *quyền)`. Tham số mới mặc định bị che trong nhật ký; chỉ thêm vào `AUDIT_CLEAR` nếu không nhạy cảm.
 4. Test với cả người được phép và người không được phép.
+5. Thêm tool vào kịch bản vòng đời (`tests/lifecycle/scenario.py`), hoặc khai báo ở `OUTSIDE` trong `tests/lifecycle/report.py` kèm tệp test; thiếu thì không ghi được trang HTML.
+6. Cập nhật tài liệu liên quan trong cùng thay đổi: README, [hướng dẫn sử dụng](docs/huong-dan-su-dung.html), [lộ trình](docs/ROADMAP.md).
+
+## Giấy phép
+
+[MIT](LICENSE).

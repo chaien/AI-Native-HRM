@@ -4,23 +4,26 @@ Trang web **chỉ xem** cho người trực hệ thống, tự làm mới mỗi 
 
 | Phần | Nội dung |
 |---|---|
-| Việc cần chú ý | Máy chủ MCP không gọi được, máy chủ mất liên lạc hoặc quá tải, lỗi hệ thống, chấm công không đồng bộ, database thiếu bản nâng cấp |
+| Việc cần chú ý | Máy chủ MCP không gọi được, máy chủ mất liên lạc hoặc quá tải, lỗi hệ thống trong 24 giờ, một người bị từ chối nhiều lần, chấm công không đồng bộ, database thiếu bản nâng cấp, không đọc được số liệu Google Cloud |
 | Nhân sự | Tổng số đang làm; vào làm tháng này; hồ sơ mới nhập trong 7 ngày; người có ngày vào làm trong tương lai; biểu đồ 12 tháng |
 | Máy chủ | CPU, RAM, ổ đĩa hiện tại, cao nhất và diễn biến trong 24 giờ |
 | Truy cập hôm nay | Tên, tài khoản, lần đầu, gần nhất, số lượt, số lần bị từ chối |
 
 Ngưỡng báo: CPU trung bình 15 phút từ 90%; RAM từ 90%; ổ đĩa từ 80%, 90%, 95%; máy có agent im lặng quá 5 phút;
-một người bị từ chối từ 20 lần trong ngày.
+một người bị từ chối từ 20 lần trong ngày; chấm công quá 3 giờ chưa đồng bộ được (trước 11 giờ sáng: quá 13 giờ, vì ban đêm không chạy), hoặc lần chạy gần nhất bị lỗi.
+Phần chấm công chỉ được theo dõi khi `HR_ATTENDANCE_SOURCE` có giá trị.
 
 ## Phân quyền
 
-- Vào được khi tài khoản có vai trò `OPERATOR` (gán trong Claude bằng `role_assign_propose`, cần người khác duyệt). Quyền được kiểm lại ở mỗi lần tải:
+- Vào được khi tài khoản có vai trò `OPERATOR`. Gán trong Claude bằng `role_assign_propose`, cần người khác duyệt; hoặc `SYSTEM_ADMIN` gán thẳng cho tài khoản do mình tạo. Quyền được kiểm lại ở mỗi lần tải:
   khoá tài khoản hoặc thu vai trò có hiệu lực ngay. Mỗi lần đăng nhập, kể cả bị từ chối, được ghi vào nhật ký.
 - Phiên dài tối đa 8 giờ. Đăng xuất vô hiệu phiên ngay ở máy chủ, kể cả khi cookie đã bị chép đi.
 - `hrm ops` nối thẳng database bằng role `hr_ops`. Role này không đọc được bảng nào, chỉ gọi được các hàm `hr.ops_*`, nên không lấy được hồ sơ, lương hay CCCD.
 - Danh sách truy cập có tên nhân viên và giờ họ dùng hệ thống: vai trò này chỉ dành cho IT Admin.
 
 ## Chạy thử trên máy
+
+Cần `HR_OPS_DB_URL` trong `.env`, xem `.env.example`. Đã cài bản thử trên laptop thì chỉ cần `trial.py ops`, xem [LAPTOP.md](LAPTOP.md).
 
 ```bash
 HR_OPS_DB_PASSWORD=<mật khẩu trong HR_OPS_DB_URL> uv run hrm migrate
@@ -39,7 +42,7 @@ uv run hrm dev-token demo-vanhanh           # dán vào trang đăng nhập
    ```
 3. Bỏ dấu `#` ở `HR_OPS_URL`, `HR_OPS_CLIENT_ID`, `HR_OPS_GCP_PROJECT` trong `hrm.env.yaml`, chạy `./deploy.sh`, rồi nối tên miền:
    `gcloud beta run domain-mappings create --project $PROJECT --region asia-southeast1 --service hrm-ops --domain van-hanh.congty.vn`
-4. Gán vai trò `OPERATOR` cho IT Admin trong Claude.
+4. Gán vai trò `OPERATOR` cho IT Admin trong Claude. Màn hình này nhận người dùng theo cùng mã định danh (`HR_IDENTITY_CLAIM`) với máy chủ MCP.
 
 CPU, RAM của Cloud Run và CPU, RAM, ổ đĩa của Cloud SQL được đọc thẳng từ Cloud Monitoring, không phải cài gì. Số liệu chậm vài phút.
 Cloud Run không có ổ đĩa riêng, và không có số liệu khi không ai dùng.
@@ -76,4 +79,7 @@ Nghi lộ mã thì đổi `HR_OPS_AGENT_KEY` rồi cấp lại mã cho mọi má
 
 Đặt `HR_OPS_DB_PASSWORD`, `HR_OPS_AGENT_KEY` trong `admin.env` và chạy lại `hrm migrate`. Tạo `ops.env` gồm các biến đăng nhập như `app.env`
 (`HR_PUBLIC_URL`, `HR_ISSUER`, `HR_JWKS_URL`, `HR_IDENTITY_CLAIM`, `HR_ATTENDANCE_SOURCE`) và `HR_OPS_URL`, `HR_OPS_DB_URL`, `HR_OPS_CLIENT_ID`, `HR_OPS_CLIENT_SECRET`,
-`HR_OPS_SESSION_KEY`, `HR_OPS_AGENT_KEY`. Sau đó: `HR_OPS_DOMAIN=van-hanh.congty.vn docker compose --profile ops up -d`. Cài agent trên chính máy chủ này để đo nó.
+`HR_OPS_SESSION_KEY`, `HR_OPS_AGENT_KEY`. Sau đó: `HR_OPS_DOMAIN=van-hanh.congty.vn docker compose --profile ops up -d`. Cài agent trên chính máy chủ này để đo nó;
+mã lấy bằng `docker compose run --rm admin hrm agent-token <tên máy>`.
+
+Bản nội bộ ([INTERNAL.md](INTERNAL.md)) chưa bật được màn hình này, vì nó cần đăng nhập OIDC.

@@ -10,7 +10,7 @@ Trình duyệt ── tên, mật khẩu ─▶ trang đăng nhập HRM ──�
 
 1. Người dùng nói với Claude *"đăng nhập hệ thống nhân sự"*. Claude gọi `hrm_login`, trình duyệt mở trang đăng nhập.
 2. Người dùng chọn loại tài khoản, nhập tên và mật khẩu.
-3. Đúng thì token tự về tiện ích, không phải chép tay. Claude thấy các tool theo quyền của người đó.
+3. Đúng thì token tự về tiện ích, không phải chép tay. Claude dùng được các chức năng theo quyền của người đó, ngay trong cuộc trò chuyện đang mở.
 
 **Mật khẩu không đi qua Claude.** Nhưng câu hỏi và kết quả tool vẫn được gửi tới Anthropic như mọi cuộc trò chuyện Claude, và máy người dùng vẫn cần ra internet để dùng Claude.
 Máy chủ HRM không mở cổng nào ra internet. **Chỉ dùng với dữ liệu mẫu** cho tới khi xong mục *Chưa có* cuối trang.
@@ -85,7 +85,8 @@ docker compose run --rm admin hrm bootstrap-user truongkd --external-id local:tr
 docker compose run --rm admin hrm set-password truongkd
 ```
 
-Đưa mật khẩu tạm trực tiếp cho người dùng, không gửi qua Claude. Người quên mật khẩu HRM cũng dùng lệnh này. Khi dùng thật, tạo tài khoản bằng `access_user_create_propose` để có người duyệt.
+Đưa mật khẩu tạm trực tiếp cho người dùng, không gửi qua Claude. Người quên mật khẩu HRM cũng dùng lệnh này; nó đóng luôn các phiên đang mở của người đó.
+Khi dùng thật, tạo tài khoản bằng `access_user_create_propose` để có người duyệt.
 
 ## 3. Tiện ích cho Claude Desktop
 
@@ -96,7 +97,18 @@ npx @anthropic-ai/mcpb pack deploy/windows/extension hrm-noi-bo.mcpb
 ```
 
 Trên máy thử: Claude Desktop → *Settings* → *Extensions* → *Advanced settings* → *Install Extension*, chọn `hrm-noi-bo.mcpb`. Nói với Claude: *"Đăng nhập hệ thống nhân sự"*.
-Đăng nhập xong mà chưa thấy tool nghiệp vụ thì mở cuộc trò chuyện mới. Triển khai nhiều máy: Owner của Claude Team/Enterprise tải tệp này lên danh sách tiện ích của tổ chức.
+Tiện ích chạy trên Windows 10 (bản 1803) trở lên, vì dùng `curl.exe` và kho chứng chỉ của Windows. Triển khai nhiều máy: Owner của Claude Team/Enterprise tải tệp này lên danh sách tiện ích của tổ chức.
+
+Tiện ích có năm tool riêng. Trừ `hrm_logout`, các tool này có sẵn từ trước khi đăng nhập, nên dùng được cả ở ứng dụng không tải lại danh sách tool sau khi đăng nhập:
+
+| Tool | Việc |
+|---|---|
+| `hrm_login`, `hrm_logout` | Mở trang đăng nhập (cũng dùng để đổi người); kết thúc phiên |
+| `hrm_tools` | Xem các chức năng người đang đăng nhập được dùng, và tham số của từng chức năng |
+| `hrm_read` | Chạy một chức năng chỉ đọc |
+| `hrm_write` | Chạy một chức năng ghi, trình hoặc duyệt |
+
+**Đừng cho phép tự động `hrm_write`**: nó chạy được mọi chức năng ghi, gồm cả duyệt lương và cấp quyền. `hrm_read` từ chối các chức năng ghi. Quyền vẫn do máy chủ kiểm ở mỗi lần gọi.
 
 ## 4. Khi có lỗi
 
@@ -104,9 +116,10 @@ Trên máy thử: Claude Desktop → *Settings* → *Extensions* → *Advanced s
 |---|---|
 | Trang đăng nhập không mở | Mạng, VPN, DNS, hoặc máy không tin CA nội bộ. Mở `https://hrm-login.nor.local/login` trong trình duyệt: hiện "Mở từ Claude" là thông |
 | "Hệ thống chưa kiểm được tài khoản" | Không nối được AD hoặc database; xem `docker compose logs login` |
+| "Mã đăng nhập đã hết hạn", hoặc trình duyệt không mở được `127.0.0.1` | Để trang đăng nhập quá 5 phút, hoặc mã đã dùng; nhờ Claude đăng nhập lại |
 | "Sai quá nhiều lần" | Quá 4 lần trong 15 phút; chờ hết 15 phút |
 | "Mật khẩu Windows đã hết hạn" | Đổi mật khẩu trên máy Windows |
-| Đăng nhập được nhưng chỉ có `whoami` | Mã định danh chưa có tài khoản; `whoami` báo mã để gửi quản trị quyền |
+| Đăng nhập được nhưng `hrm_tools` chỉ có `whoami` | Mã định danh chưa có tài khoản, hoặc tài khoản bị khoá; `whoami` báo mã để gửi quản trị quyền |
 
 ## Bảo mật
 
@@ -121,6 +134,7 @@ Trên máy thử: Claude Desktop → *Settings* → *Extensions* → *Advanced s
 
 ## Chưa có
 
+- **Chấm công:** các tệp mẫu chưa đặt `HR_ATTENDANCE_SOURCE` và chưa có lịch chạy, nên chưa tính được công và bảng lương; cấu hình như [DEPLOY.md](DEPLOY.md), mục 4.
 - **Nhập lại mật khẩu khi duyệt.** Trong lúc phiên còn mở, Claude gọi được cả tool duyệt. Phải xong phần này trước khi dùng cho lương, quyền và quyết toán thật.
 - Đăng nhập hai lớp (OTP). Lộ mật khẩu là vào được, nếu ở trong mạng công ty.
 - Người quản trị máy chủ đặt lại được mật khẩu HRM của bất kỳ ai; việc này có ghi nhật ký nhưng chưa cần người thứ hai duyệt.

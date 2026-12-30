@@ -35,19 +35,22 @@ Thử lần lượt:
 3. `hrm-gd-nhan-su`: hỏi lại câu về lương: lần này xem được.
 
 Vai khác (chuyên viên nhân sự, chuyên viên lương, quản trị quyền...): `... trial.py setup --as nvkd hrkd cnb`. Danh sách đầy đủ: `... trial.py setup --help`.
+Lệnh này thay danh sách vai đang nối, nên hãy nêu đủ các vai muốn giữ; chạy xong thì thoát hẳn và mở lại Claude Desktop.
 
 ## Lệnh khác
 
-Thay phần cuối của lệnh ở bước 3: `trial.py ops` (màn hình vận hành), `trial.py stop` (tắt), `trial.py remove` (gỡ hết, kể cả dữ liệu thử).
+Thay phần cuối của lệnh ở bước 3: `trial.py ops` (màn hình vận hành), `trial.py stop` (tắt), `trial.py start` (bật lại), `trial.py remove` (gỡ hết, kể cả dữ liệu thử).
+Đã dùng phần đăng nhập bên dưới thì chạy `login_trial.py stop` trước khi `remove`: `remove` xoá cả dữ liệu của phần đó nhưng không tắt nó.
 
 ## Thử đăng nhập bằng tên và mật khẩu
 
-Bản này tách riêng (database, cổng, khoá ký riêng) nhưng dùng chung PostgreSQL, nên cần chạy `trial.py` ở trên trước. Thay phần cuối của lệnh ở bước 3:
+Bản này tách riêng (database, cổng, khoá ký riêng) nhưng dùng chung PostgreSQL, nên cần chạy `trial.py` ở trên trước. Tiện ích ở bước 3 chỉ cài được trên Windows. Thay phần cuối của lệnh ở bước 3:
 
 1. `login_trial.py`: tạo và bật. Máy khởi động lại thì chạy lại lệnh này.
 2. `login_trial.py password nvkd`: in mật khẩu tạm cho một người mẫu; trang đăng nhập sẽ yêu cầu đổi.
 3. `login_trial.py pack`: tạo `dist/hrm-thu-may-nay.mcpb`. Claude Desktop → *Settings* → *Extensions* → *Advanced settings* → *Install Extension*, chọn tệp này.
-4. Nói với Claude: *"Đăng nhập hệ thống nhân sự"*.
+4. Nói với Claude: *"Đăng nhập hệ thống nhân sự"*. Tiện ích dùng năm tool `hrm_login`, `hrm_logout`, `hrm_tools`, `hrm_read`, `hrm_write`; giữ `hrm_write` ở chế độ luôn hỏi.
+5. `login_trial.py stop`: tắt trang đăng nhập và máy chủ MCP của phần này. Gỡ tiện ích trong *Settings* → *Extensions*.
 
 `http` chỉ được chấp nhận với `localhost`; triển khai thật vẫn bắt buộc `https`, xem [INTERNAL.md](INTERNAL.md).
 

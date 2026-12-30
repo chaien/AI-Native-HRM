@@ -7,7 +7,7 @@ Cloud Scheduler ──> Cloud Run job (ETL) ────────────
                          └── VPN ──> database chấm công của công ty (chỉ đọc)
 ```
 
-Hệ thống không giữ mật khẩu nhân viên. Vùng mặc định là Singapore (`asia-southeast1`).
+Ở cách triển khai này hệ thống không giữ mật khẩu nhân viên. Vùng mặc định là Singapore (`asia-southeast1`).
 
 ## Cần chuẩn bị
 
@@ -48,6 +48,9 @@ gcloud beta run domain-mappings create --project $PROJECT --region asia-southeas
 Lệnh `domain-mappings` in ra bản ghi DNS cần tạo; chứng chỉ HTTPS có sau khi DNS trỏ đúng. `check` chạy bằng tài khoản quản trị nên luôn có một
 cảnh báo về `HR_DB_ADMIN_URL`; máy chủ MCP không có biến này. Không chạy `seed-demo` trên database thật.
 
+`hrm migrate` (nằm trong `deploy.sh`) luôn tạo sẵn tài khoản `system` với vai trò `SYSTEM_ADMIN`. Tài khoản này chưa gắn với ai nên chưa ai vào được; với hai lệnh `bootstrap-user` ở trên
+thì không cần dùng tới. Muốn dùng nó để tạo hai người quản trị quyền ngay trong Claude, xem *Vai trò có sẵn* trong [README](../README.md).
+
 Nếu tổ chức chặn `--allow-unauthenticated` (chính sách *Domain restricted sharing*), quản trị Google Cloud cần cho phép riêng dự án này. Claude không có
 tài khoản Google, và máy chủ MCP tự kiểm token Microsoft ở mọi lời gọi.
 
@@ -55,7 +58,7 @@ tài khoản Google, và máy chủ MCP tự kiểm token Microsoft ở mọi l�
 
 Làm qua Claude sau khi đã kết nối (bước 3), theo đúng thứ tự:
 
-1. An tạo tài khoản cho giám đốc nhân sự, tổng giám đốc, chuyên viên lương, nhân viên nhân sự (`access_user_create_propose`) và gán vai trò; Bình duyệt.
+1. An đề nghị tạo tài khoản cho giám đốc nhân sự, tổng giám đốc, chuyên viên lương, nhân viên nhân sự (`access_user_create_propose`) và gán vai trò; Bình duyệt.
    `HR_STAFF` gán theo đơn vị nên làm sau bước 2.
 2. Giám đốc nhân sự tạo cây đơn vị (`org_unit_save`), đơn vị gốc trước.
 3. Nhân viên nhân sự nhập [file hồ sơ](mau-nhap-lieu/mau-ho-so-nhan-vien.xlsx); giám đốc nhân sự duyệt.
@@ -67,7 +70,7 @@ Làm qua Claude sau khi đã kết nối (bước 3), theo đúng thứ tự:
 ## 3. Kết nối Claude
 
 Thêm connector tuỳ chỉnh: URL `https://hr.congty.vn/mcp`, nhập Client ID và client secret ở bước 1. Đặt các tool trình, review, duyệt và trả tiền ở chế độ luôn hỏi.
-Người chưa được cấp quyền chỉ thấy `whoami`, tool này báo mã định danh để gửi quản trị quyền.
+Chỉ nên cho phép tự động các tool chỉ đọc. Người chưa được cấp quyền chỉ thấy `whoami`, tool này báo mã định danh để gửi quản trị quyền.
 
 **Đăng nhập báo `AADSTS9010010`:** lỗi đã biết giữa Claude và Entra ID, xảy ra khi tham số `resource` không khớp Application ID URI.
 
@@ -77,6 +80,11 @@ Người chưa được cấp quyền chỉ thấy `whoami`, tool này báo mã 
 
 **Đăng nhập được nhưng bị từ chối (401):** nhật ký Cloud Run ghi `Từ chối token: InvalidAudienceError` (sai `HR_AUDIENCE`) hoặc `InvalidIssuerError` (sai `HR_ISSUER`, thường do quên bước 1.2).
 `Từ chối token: thiếu scope ...`: scope trong `HR_SCOPES` không khớp tên ở bước 1.3. Máy chủ chỉ nhận access token có đủ scope này; ID token bị từ chối.
+Muốn biết chính xác một token bị từ chối vì sao: `hrm check --token-stdin`, dán token vào stdin.
+
+**Nhà cung cấp đăng nhập khác** (Okta, Keycloak...): dùng được nếu phát hành access token dạng JWT ký RS256, PS256 hoặc ES256, có `exp`, `iss`, `aud`, hỗ trợ PKCE S256.
+Đặt `HR_ISSUER`, `HR_JWKS_URL`, `HR_AUDIENCE`, `HR_SCOPES`, và `HR_IDENTITY_CLAIM` là mã người dùng không đổi (thường là `sub`; không dùng email). Nhà cung cấp phát hành token không phải JWT,
+như Google, cần một lớp trung gian như Keycloak: Keycloak nối với Google để đăng nhập, còn hệ thống này chỉ nhận token của Keycloak.
 
 ## 4. Database chấm công
 
@@ -123,9 +131,9 @@ lần chạy đó báo lỗi trong Cloud Scheduler/Cloud Run. Nên đặt cảnh
 - **Cập nhật:** `git pull && ./deploy.sh`. Ảnh Docker gốc được ghim theo mã băm nên không tự đổi; Dependabot mở pull request khi có bản vá, cần duyệt đều. Database được nâng cấp trước, máy chủ mới lên sau.
 - **Sao lưu:** hằng ngày, giữ 30 bản, và khôi phục được về một thời điểm bất kỳ trong các ngày gần đây. Thử khôi phục một lần trước khi có dữ liệu thật.
 - **Quyền Google Cloud:** ai đọc được bí mật `hr-db-url` hoặc `hr-db-admin-url` thì vượt được phân quyền. Giữ số người có quyền Owner ở mức tối thiểu.
-
 - **Giới hạn tần suất:** mỗi người tối đa 120 lần gọi tool một phút và 1000 lần một giờ (`HR_USER_PER_MINUTE`, `HR_USER_PER_HOUR`); vượt thì bị từ chối và ghi nhật ký.
-  Đếm riêng ở từng bản Cloud Run (tối đa 3), nên mức thực tế có thể gấp 3. Có thêm bộ cân bằng tải phía trước thì đặt `HR_PROXY_HOPS` bằng số proxy.
+  Có thêm giới hạn theo địa chỉ IP: 1200 lần một phút ở điểm MCP (`HR_IP_PER_MINUTE`; người dùng claude.ai đi chung dải IP nên để rộng), 120 lần ở các đường không cần đăng nhập
+  (`HR_LOGIN_PER_MINUTE`). Đếm riêng ở từng bản Cloud Run (tối đa 3), nên mức thực tế có thể gấp 3. Có thêm bộ cân bằng tải phía trước thì đặt `HR_PROXY_HOPS` bằng số proxy.
   Chống tấn công từ chối dịch vụ quy mô lớn cần thêm Cloud Armor; phần này chỉ chặn ở mức ứng dụng.
 
 ## Dữ liệu cá nhân
@@ -136,8 +144,8 @@ Không phải tư vấn pháp lý; pháp chế cần xác nhận:
   chuyển dữ liệu xuyên biên giới khi công ty lưu dữ liệu **của người lao động mình** trên dịch vụ đám mây. Các nghĩa vụ bảo vệ dữ liệu khác vẫn áp dụng.
 - **Thời hạn lưu:** đề nghị sửa định danh, đổi lương, người phụ thuộc và danh sách nhập hàng loạt giữ một bản sao của CCCD, tài khoản, lương. Nhân sự và pháp chế
   quyết định số ngày rồi đặt `HR_RETENTION_DAYS` (tối thiểu 30). `hrm purge` chỉ đếm; `hrm purge --apply` xoá giá trị, **không hoàn tác được**, giữ lại ai đề nghị,
-  ai duyệt, khi nào. Trên Google Cloud, `deploy.sh` đặt lịch xoá mỗi đêm khi có biến này; nên chạy `./admin.sh purge` xem trước. Máy chủ Docker: tự đặt cron
-  `docker compose run --rm admin hrm purge --apply`. Hồ sơ hiện tại, lịch sử lương, bảng lương và nhật ký không bị đụng tới; bản sao lưu cũ vẫn còn dữ liệu tới khi hết hạn.
+  ai duyệt, khi nào. Trên Google Cloud, `deploy.sh` đặt lịch xoá mỗi đêm khi có biến này; nên chạy `./admin.sh purge` xem trước. Máy chủ Docker: tự đặt cron,
+  xem mục cuối trang. Hồ sơ hiện tại, lịch sử lương, bảng lương và nhật ký không bị đụng tới; bản sao lưu cũ vẫn còn dữ liệu tới khi hết hạn.
 - Miễn trừ trên có gồm việc dữ liệu đi qua **Claude** hay không là câu hỏi riêng. Người phụ thuộc cũng không phải người lao động của công ty.
 
 ## Dùng thử
@@ -159,3 +167,16 @@ docker compose build && docker compose --profile db up -d db
 docker compose run --rm admin hrm migrate                         # rồi bootstrap-user như trên
 docker compose run --rm app hrm check && docker compose up -d
 ```
+
+Chấm công và xoá dữ liệu quá hạn không có lịch sẵn ở cách này; đặt cron trên máy chủ (giờ của máy là giờ Việt Nam).
+Ghi `HR_DOMAIN=hr.congty.vn` vào `deploy/.env` để lệnh chạy từ cron cũng có biến này, và tạo tài khoản `svc-etl` như mục 4:
+
+```
+10 8-22 * * * cd /duong-dan/deploy && docker compose run --rm -T app hrm etl-attendance
+40 2 * * * cd /duong-dan/deploy && docker compose run --rm -T admin hrm purge --apply
+```
+
+Dòng thứ hai chỉ đặt khi đã có `HR_RETENTION_DAYS` trong `app.env`.
+
+Màn hình vận hành: xem [OPERATIONS.md](OPERATIONS.md), mục *Một máy chủ Docker*.
+Chạy trong mạng nội bộ, không mở ra internet: xem [INTERNAL.md](INTERNAL.md).

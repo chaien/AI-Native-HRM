@@ -17,6 +17,7 @@ OUTSIDE = {
     "Đổi tham số bảo hiểm, thuế theo luật": (["payroll_policy_propose"], "test_payroll.py"),
     "Cập nhật danh sách đánh giá khi có người mới, người nghỉ": (["appraisal_roster_sync"], "test_appraisal.py"),
     "Tạo, sửa, thu hồi vai trò": (["role_save_propose", "role_revoke_propose"], "test_hrm.py"),
+    "Quản trị hệ thống dựng tài khoản ban đầu": (["system_user_create", "system_role_assign"], "test_system_admin.py"),
     "Gắn tài khoản đã có vào hồ sơ": (["access_user_link_propose"], "test_imports.py"),
 }
 NOTES = {"2027-03": "Thử việc, trừ nửa công ngày 10/3", "2027-04": "Thử việc đủ tháng", "2027-05": "Chính thức từ 1/5, bắt đầu đóng bảo hiểm", "2027-06": "Có người phụ thuộc; nghỉ phép 3 ngày hưởng lương",
@@ -82,13 +83,13 @@ def write(t: Scenario, path: str) -> None:
     assert len(short) == len(titles)
     html = f"""<!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>Kịch bản vòng đời nhân viên</title>
-<meta name="claude:search" content="Kịch bản kiểm thử vòng đời một nhân viên trên hệ thống quản trị nhân sự: tiếp nhận, thử việc, chính thức, trả lương, đánh giá, nâng bậc, điều chuyển, bổ nhiệm, nghỉ việc, quyết toán. {len(t.steps)} bước, đủ các vai trò, kèm kết quả chạy. Test case, UAT, test script.">
+<meta name="claude:search" content="Kịch bản kiểm thử vòng đời một nhân viên trên hệ thống quản trị nhân sự: tiếp nhận, thử việc, chính thức, trả lương, đánh giá, nâng bậc, điều chuyển, bổ nhiệm, nghỉ việc, quyết toán. {len(t.steps)} bước, đủ các vai trò nghiệp vụ, kèm kết quả chạy. Test case, UAT, test script.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500&display=swap">
 <style>{CSS}</style></head><body>
 <header class="band"><div class="in"><h1>Từ ngày vào làm đến ngày nhận quyết toán: {len(t.steps)} bước, tất cả đạt</h1>
 <p class="lead">Kịch bản theo Nguyễn Thị Mai qua 17 tháng, từ 22/02/2027 đến 25/07/2028. Mỗi bước ghi ai nói gì với Claude, mong đợi gì, và hệ thống trả về gì trong lần chạy {datetime.now():%d/%m/%Y}.</p>
-<dl class="facts"><div><dt>vai trò tham gia</dt><dd>{len({c for u in n for c in ROLE_CODES[u]})}/11</dd></div><div><dt>chức năng đã dùng</dt><dd>{len(catalog) - len(skipped)}/{len(catalog)}</dd></div><div><dt>bước phải bị từ chối, đều bị chặn đúng lý do</dt><dd>{refusals}</dd></div></dl>
+<dl class="facts"><div><dt>vai trò tham gia</dt><dd>{len({c for u in n for c in ROLE_CODES[u]})}/12</dd></div><div><dt>chức năng đã dùng</dt><dd>{len(catalog) - len(skipped)}/{len(catalog)}</dd></div><div><dt>bước phải bị từ chối, đều bị chặn đúng lý do</dt><dd>{refusals}</dd></div></dl>
 <h3>Thực nhận của Mai từng kỳ, đã đối chiếu với phép tính độc lập</h3><div class="pay">{pay}</div>
 </div></header>
 <nav aria-label="Các chặng"><div>{''.join(f'<a href="#c{k + 1}">{x}</a>' for k, x in enumerate(short))}<a href="#them">Vai trò và phạm vi</a></div></nav>
