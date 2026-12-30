@@ -1,0 +1,35 @@
+{
+  "manifest_version": "0.3",
+  "name": "hrm-noi-bo",
+  "display_name": "Nhân sự (nội bộ)",
+  "version": "0.3.0",
+  "description": "Nối Claude Desktop với hệ thống nhân sự trong mạng công ty. Đăng nhập trên trang web của hệ thống nhân sự.",
+  "author": { "name": "HRM" },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": { "HRM_URL": "${user_config.hrm_url}", "HRM_AUTH_URL": "${user_config.auth_url}" }
+    }
+  },
+  "tools_generated": true,
+  "user_config": {
+    "hrm_url": {
+      "type": "string",
+      "title": "Địa chỉ hệ thống nhân sự",
+      "description": "IT điền sẵn trước khi đóng gói; người dùng không cần sửa.",
+      "default": "https://hrm.nor.local/mcp",
+      "required": true
+    },
+    "auth_url": {
+      "type": "string",
+      "title": "Địa chỉ trang đăng nhập",
+      "description": "IT điền sẵn trước khi đóng gói; người dùng không cần sửa.",
+      "default": "https://hrm-login.nor.local",
+      "required": true
+    }
+  },
+  "compatibility": { "platforms": ["win32"], "runtimes": { "node": ">=18.0.0" } }
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vận hành hệ thống nhân sự</title>
+<link rel="stylesheet" href="/static/app.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>Vận hành hệ thống nhân sự</h1>
+  <p id="updated" class="muted" role="status"></p>
+  <span id="user" class="muted"></span>
+  <button id="refresh" type="button">Làm mới</button>
+  <form method="post" action="/logout"><button type="submit">Đăng xuất</button></form>
+</header>
+<main id="main" aria-busy="true">
+  <section class="state" aria-labelledby="headline">
+    <h2 id="headline">Đang tải…</h2>
+    <ul id="issues" class="issues"></ul>
+  </section>
+
+  <div id="body" hidden>
+    <section aria-labelledby="h-people">
+      <h2 id="h-people">Nhân sự</h2>
+      <div class="people">
+        <dl id="tiles" class="tiles"></dl>
+        <figure class="card" id="c-joined"></figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-servers">
+      <h2 id="h-servers">Máy chủ</h2>
+      <div id="servers" class="servers"></div>
+    </section>
+
+    <section aria-labelledby="h-access">
+      <div class="bar"><h2 id="h-access">Truy cập hôm nay</h2><span id="access-count" class="muted"></span></div>
+      <div class="card"><div class="scroll tall" id="access"></div></div>
+    </section>
+  </div>
+</main>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+</body>
+</html>

@@ -1,0 +1,48 @@
+# Bản THỬ NGHIỆM trong mạng nội bộ, dữ liệu mẫu. Hướng dẫn: docs/INTERNAL.md
+name: hrm-internal
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+services:
+  caddy:
+    image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    restart: unless-stopped
+    ports: ["443:443"]
+    environment:
+      HRM_HOST: ${HRM_HOST:?cần đặt HRM_HOST trong tệp .env}
+      HRM_LOGIN_HOST: ${HRM_LOGIN_HOST:?cần đặt HRM_LOGIN_HOST trong tệp .env}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "./certs:/certs:ro"]
+    depends_on: [app, login]
+  app:
+    <<: *hardened
+    build: ../..
+    image: hrm-mcp
+    env_file: app.env
+    environment: {HR_PROXY_HOPS: 1}
+    depends_on: [db]
+  login:
+    <<: *hardened
+    image: hrm-mcp
+    command: ["hrm", "login"]
+    env_file: login.env
+    environment: {HR_PROXY_HOPS: 1}
+    depends_on: [db]
+    volumes: ["./secrets:/run/hrm:ro"]
+  admin:
+    image: hrm-mcp
+    profiles: [admin]
+    env_file: [app.env, admin.env]
+    depends_on: [db]
+  db:
+    image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
+    restart: unless-stopped
+    environment: {POSTGRES_DB: hrm, POSTGRES_PASSWORD_FILE: /run/secrets/db_admin}
+    secrets: [db_admin]
+    volumes: ["db:/var/lib/postgresql/data"]
+secrets:
+  db_admin: {file: db_admin.secret}
+volumes:
+  db:

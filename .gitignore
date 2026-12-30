@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+.dev/
+deploy/*.env
+deploy/*.secret
+deploy/gcp/hrm.env.yaml
+deploy/internal/*.env
+deploy/internal/.env
+deploy/internal/*.secret
+deploy/internal/certs/
+deploy/internal/secrets/
+*.mcpb

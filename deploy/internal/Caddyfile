@@ -1,0 +1,21 @@
+# Chứng chỉ do CA nội bộ của công ty cấp; không xin chứng chỉ từ internet
+{
+	auto_https disable_certs
+}
+{$HRM_HOST} {
+	tls {$CERT_DIR:/certs}/hrm.crt {$CERT_DIR:/certs}/hrm.key
+	@mcp path /mcp
+	handle @mcp {
+		reverse_proxy {$HRM_APP:app:8000}
+	}
+	respond 404
+}
+
+{$HRM_LOGIN_HOST} {
+	tls {$CERT_DIR:/certs}/hrm.crt {$CERT_DIR:/certs}/hrm.key
+	@login path /login /login.css /password /token /logout
+	handle @login {
+		reverse_proxy {$HRM_LOGIN:login:8002}
+	}
+	respond 404
+}

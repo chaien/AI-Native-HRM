@@ -1,0 +1,43 @@
+name: CI
+on:
+  push: {branches: [main]}
+  pull_request:
+  schedule: [{cron: "17 20 * * 0"}]   # sáng thứ Hai giờ Việt Nam: lỗ hổng mới công bố vẫn được phát hiện khi không ai sửa mã
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: test, POSTGRES_DB: hrm_test}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with: {version: "0.11.32"}
+      - run: sudo apt-get update -q && sudo apt-get install -yq faketime
+      - run: uv sync --locked
+      - run: uv run pytest -q
+        env: {HR_TEST_ADMIN_URL: "postgresql://postgres:test@localhost:5432/hrm_test"}
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with: {version: "0.11.32"}
+      - name: Thư viện có lỗ hổng đã công bố
+        if: always()
+        run: uv export --locked --no-emit-project -o "$RUNNER_TEMP/req.txt" -q && uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/req.txt" --require-hashes --disable-pip
+      - name: Lỗi bảo mật mức cao trong mã
+        if: always()
+        run: uvx bandit@1.9.4 -r src -lll -q
+      - name: Dựng ảnh Docker
+        if: always()
+        run: docker build -t hrm .

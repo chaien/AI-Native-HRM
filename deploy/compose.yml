@@ -1,0 +1,58 @@
+# Một máy chủ cloud: Caddy (HTTPS tự động) -> máy chủ MCP -> PostgreSQL.
+# Dùng database do nhà cung cấp quản lý thì bỏ profile "db" và trỏ HR_DB_URL sang đó.
+services:
+  caddy:
+    image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      HR_DOMAIN: ${HR_DOMAIN:?cần đặt HR_DOMAIN}
+      HR_OPS_DOMAIN: ${HR_OPS_DOMAIN:-http://localhost:8099}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: [app]
+  app:
+    build: ..
+    image: hrm-mcp
+    restart: unless-stopped
+    env_file: app.env
+    environment: {HR_PROXY_HOPS: 1}     # Caddy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"]
+      interval: 30s
+      start_period: 10s
+  # Màn hình vận hành: docker compose --profile ops up -d; cấu hình trong ops.env, xem docs/OPERATIONS.md
+  ops:
+    image: hrm-mcp
+    profiles: [ops]
+    command: ["hrm", "ops"]
+    restart: unless-stopped
+    env_file: ops.env
+    environment: {HR_PROXY_HOPS: 1}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  # docker compose run --rm admin hrm migrate
+  admin:
+    image: hrm-mcp
+    profiles: [admin]
+    env_file: [app.env, admin.env]
+  db:
+    image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
+    profiles: [db]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hrm
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin
+    secrets: [db_admin]
+    volumes: ["db:/var/lib/postgresql/data"]
+secrets:
+  db_admin:
+    file: db_admin.secret
+volumes:
+  caddy:
+  db:

@@ -1,0 +1,12 @@
+{$HR_DOMAIN} {
+	# Chỉ công khai điểm MCP và siêu dữ liệu đăng nhập; /healthz chỉ dùng trong máy
+	@public path /mcp /mcp/* /oauth/authorize /oauth/token /.well-known/oauth-authorization-server /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
+	handle @public {
+		reverse_proxy app:8000
+	}
+	respond 404
+}
+
+{$HR_OPS_DOMAIN} {
+	reverse_proxy ops:8001
+}
