@@ -273,7 +273,7 @@ Công ty cho nghỉ (hết hợp đồng, không đạt thử việc, thoả thu
 
 ## Chạy thử trên máy
 
-Muốn dùng thử nhanh với Claude Desktop: một lệnh, xem [docs/LAPTOP.md](docs/LAPTOP.md). Phần dưới dành cho người phát triển.
+Muốn dùng thử nhanh với Claude Desktop: cài tiện ích (extension) rồi đăng nhập, xem [docs/LAPTOP.md](docs/LAPTOP.md). Phần dưới dành cho người phát triển.
 
 Cần Python 3.13, [uv](https://docs.astral.sh/uv/), PostgreSQL 15+.
 
