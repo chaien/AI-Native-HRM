@@ -1,4 +1,4 @@
-# AI-native-hrm
+# Agent-first-hrm
 
 Hệ thống quản trị nhân sự không có giao diện nghiệp vụ riêng: người dùng trò chuyện với Claude, Claude gọi hệ thống qua MCP.
 Có hai trang web phụ, đều tách khỏi MCP: [màn hình vận hành](docs/OPERATIONS.md) chỉ xem, cho người trực hệ thống; và
